@@ -1,118 +1,58 @@
 <?php
-session_start();
-include 'sidebar.php';
+require 'config.php';
 
+$filter = $_GET['filter'] ?? '';
 
+$where = '';
+$now = new DateTime();
+
+switch($filter){
+    case 'current_month':
+        $month = $now->format('m');
+        $year = $now->format('Y');
+        $where = "WHERE MONTH(date) = $month AND YEAR(date) = $year";
+        break;
+    case 'last_month':
+        $lastMonth = $now->modify('-1 month')->format('m');
+        $year = $now->format('Y');
+        $where = "WHERE MONTH(date) = $lastMonth AND YEAR(date) = $year";
+        break;
+    case 'current_year':
+        $year = $now->format('Y');
+        $where = "WHERE YEAR(date) = $year";
+        break;
+}
+
+$expenses = $pdo->query("SELECT * FROM expenses $where ORDER BY date DESC")->fetchAll(PDO::FETCH_ASSOC);
+$fixed = $pdo->query("SELECT * FROM fixed_expenses $where ORDER BY date DESC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-
-  <meta charset="UTF-8" />
-  <title>Expenses - Truck Manager</title>
-  <style>
-    body, html {
-      margin: 0; padding: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg,rgba(81, 119, 177, 1),rgb(151, 191, 255));
-      color: #111;
-      height: 100vh;
-      overflow-x: hidden;
-    }
-
-    .main-content {
-      margin-left: 70px;
-      padding: 80px 40px;
-      transition: margin-left 0.3s ease;
-    }
-    .sidebar:hover ~ .main-content {
-      margin-left: 230px;
-    }
-
-    .expenses-gateway {
-      display: flex;
-      justify-content: center;
-      gap: 40px;
-      flex-wrap: wrap;
-      max-width: 900px;
-      margin: 0 auto;
-    }
-
-    .card {
-      background: white;
-      color: #111;
-      width: 280px;
-      padding: 25px;
-      text-align: center;
-      border-radius: 20px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.2);
-      cursor: pointer;
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-      user-select: none;
-    }
-    .card:hover {
-      transform: translateY(-8px);
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-    }
-    .card .icon {
-      font-size: 40px;
-      margin-bottom: 15px;
-    }
-
-    .card.truck-expenses {
-      border-top: 5px solid #04befe;
-    }
-
-    .card.driver-expenses {
-      border-top: 5px solid #e74c3c;
-    }
-
-    .card p {
-      color: #555;
-      font-size: 14px;
-      margin-top: 0;
-    }
-
-    @media (max-width: 700px) {
-      .expenses-gateway {
-        flex-direction: column;
-        align-items: center;
-      }
-      .main-content {
-        padding: 40px 20px;
-        margin-left: 0;
-      }
-      .sidebar {
-        width: 60px !important;
-      }
-      .sidebar:hover {
-        width: 200px !important;
-      }
-      .sidebar:hover ~ .main-content {
-        margin-left: 200px !important;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<title>المصاريف</title>
 </head>
 <body>
-
-<div class="main-content">
-  <div class="expenses-gateway">
-    <div class="card truck-expenses" onclick="location.href='index.php'">
-      <div class="icon" style="color:#04befe;">🚛</div>
-      <h3>Truck Expenses</h3>
-      <p>Manage fuel, maintenance, oil changes, and more.</p>
-    </div>
-
-    <div class="card driver-expenses" onclick="location.href='driver_expenses.php'">
-      <div class="icon" style="color:#e74c3c;">🧍‍♂️</div>
-      <h3>Driver Expenses</h3>
-      <p>Record meals, lodging, personal expenses, and allowances.</p>
-    </div>
-  </div>
-</div>
-
+<h2>المصاريف حسب الفلتر: <?php echo htmlspecialchars($filter); ?></h2>
+<table border="1" cellpadding="5">
+<tr><th>النوع</th><th>المبلغ</th><th>تاريخ</th><th>مدفوع؟</th></tr>
+<?php foreach($expenses as $e): ?>
+<tr>
+<td><?php echo htmlspecialchars($e['type']); ?></td>
+<td><?php echo $e['amount']; ?></td>
+<td><?php echo $e['date']; ?></td>
+<td>—</td>
+</tr>
+<?php endforeach; ?>
+<?php foreach($fixed as $f): ?>
+<tr>
+<td><?php echo htmlspecialchars($f['type']); ?></td>
+<td><?php echo $f['amount']; ?></td>
+<td><?php echo $f['date']; ?></td>
+<td><?php echo $f['paid'] ? '✔️' : '❌'; ?></td>
+</tr>
+<?php endforeach; ?>
+</table>
+<a href="home.php">رجوع للرئيسية</a>
 </body>
 </html>
